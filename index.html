@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Happy Birthday Simran 🎂</title>
+  <style>
+    body { margin: 0; font-family: sans-serif; background: #ffe6f2; overflow: hidden; }
+    #gameCanvas { display: none; background: linear-gradient(to top, #ffe6f2, #ccf2ff); }
+    #startScreen {
+      position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      background: linear-gradient(to bottom, #ffcccc, #ffccff);
+    }
+    #startScreen h1 { font-size: 2em; color: #ff3399; margin-bottom: 20px; }
+    #startBtn {
+      padding: 15px 30px; font-size: 1.2em;
+      background: #ff3399; color: white; border: none; border-radius: 10px;
+      cursor: pointer; box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+    }
+    #score {
+      position: absolute; top: 10px; left: 10px; font-size: 20px; color: #333;
+      font-weight: bold; display: none;
+    }
+    #gameOver {
+      position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%);
+      background: white; padding: 20px; border-radius: 15px; text-align: center;
+      display: none; box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+    }
+  </style>
+</head>
+<body>
+  <div id="startScreen">
+    <h1>🎉 Happy Birthday Simran 🎂<br> From Somya ❤️</h1>
+    <button id="startBtn">Start Game</button>
+  </div>
+  <canvas id="gameCanvas" width="800" height="400"></canvas>
+  <div id="score">Score: 0</div>
+  <div id="gameOver">
+    <h2>Game Over 💔</h2>
+    <p id="finalScore"></p>
+  </div>
+
+  <script>
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+    const startScreen = document.getElementById("startScreen");
+    const startBtn = document.getElementById("startBtn");
+    const scoreDiv = document.getElementById("score");
+    const gameOverDiv = document.getElementById("gameOver");
+    const finalScore = document.getElementById("finalScore");
+
+    let gameInterval, gravity = 1.5;
+    let simran, cupcakes, candles, score, gameRunning = false;
+    let bgMusic = new Audio("https://cdn.pixabay.com/download/audio/2023/04/11/audio_8b65a68f6d.mp3?filename=happy-birthday-14860.mp3");
+    let popSound = new Audio("https://cdn.pixabay.com/download/audio/2022/03/15/audio_0d25f52bb5.mp3?filename=pop-94319.mp3");
+    let failSound = new Audio("https://cdn.pixabay.com/download/audio/2021/09/07/audio_8a85d9d13d.mp3?filename=game-over-arcade-6435.mp3");
+    bgMusic.loop = true;
+
+    class Player {
+      constructor() {
+        this.x = 50; this.y = 300;
+        this.width = 40; this.height = 40;
+        this.dy = 0; this.jumpPower = -20;
+      }
+      draw() {
+        ctx.fillStyle = "#ff3399";
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, 20, 0, Math.PI*2);
+        ctx.fill();
+      }
+      update() {
+        this.y += this.dy;
+        this.dy += gravity;
+        if (this.y > 300) { this.y = 300; this.dy = 0; }
+        this.draw();
+      }
+      jump() {
+        if (this.y >= 300) { this.dy = this.jumpPower; }
+      }
+    }
+
+    class Cupcake {
+      constructor() {
+        this.x = canvas.width; this.y = 300;
+        this.size = 25;
+      }
+      draw() {
+        ctx.fillStyle = "pink";
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.size/2, 0, Math.PI*2);
+        ctx.fill();
+      }
+      update() {
+        this.x -= 5;
+        this.draw();
+      }
+    }
+
+    class Candle {
+      constructor() {
+        this.x = canvas.width; this.y = 310;
+        this.width = 15; this.height = 40;
+      }
+      draw() {
+        ctx.fillStyle = "orange";
+        ctx.fillRect(this.x, this.y, this.width, this.height);
+      }
+      update() {
+        this.x -= 6;
+        this.draw();
+      }
+    }
+
+    function startGame() {
+      startScreen.style.display = "none";
+      canvas.style.display = "block";
+      scoreDiv.style.display = "block";
+      gameOverDiv.style.display = "none";
+      score = 0;
+      simran = new Player();
+      cupcakes = [];
+      candles = [];
+      gameRunning = true;
+      bgMusic.play();
+      gameInterval = setInterval(gameLoop, 30);
+      setInterval(() => {
+        if (Math.random() > 0.7) cupcakes.push(new Cupcake());
+        if (Math.random() > 0.85) candles.push(new Candle());
+      }, 1500);
+    }
+
+    function gameLoop() {
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+      ctx.fillStyle = "#ccf2ff";
+      ctx.fillRect(0,0,canvas.width,canvas.height);
+
+      simran.update();
+
+      // Cupcakes
+      for (let i = cupcakes.length-1; i>=0; i--) {
+        cupcakes[i].update();
+        if (cupcakes[i].x < -20) cupcakes.splice(i,1);
+        if (Math.abs(simran.x - cupcakes[i].x) < 25 && Math.abs(simran.y - cupcakes[i].y) < 25) {
+          cupcakes.splice(i,1);
+          score++;
+          popSound.play();
+        }
+      }
+
+      // Candles
+      for (let i = candles.length-1; i>=0; i--) {
+        candles[i].update();
+        if (candles[i].x < -20) candles.splice(i,1);
+        if (simran.x < candles[i].x + candles[i].width &&
+            simran.x + simran.width > candles[i].x &&
+            simran.y < candles[i].y + candles[i].height &&
+            simran.y + simran.height > candles[i].y) {
+          gameOver();
+        }
+      }
+
+      scoreDiv.innerText = "Score: " + score;
+    }
+
+    function gameOver() {
+      gameRunning = false;
+      clearInterval(gameInterval);
+      bgMusic.pause(); bgMusic.currentTime = 0;
+      failSound.play();
+      gameOverDiv.style.display = "block";
+      finalScore.innerText = "Your Score: " + score + " 🎉";
+    }
+
+    // Controls
+    document.addEventListener("keydown", e => { if (e.code === "Space" && gameRunning) simran.jump(); });
+    document.addEventListener("touchstart", () => { if (gameRunning) simran.jump(); });
+
+    startBtn.addEventListener("click", startGame);
+  </script>
+</body>
+</html>
